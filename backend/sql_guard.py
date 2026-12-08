@@ -46,4 +46,4 @@ def validate_sql(sql: str) -> str:
     for func in stmt.find_all(exp.Func):
         if _function_name(func) in BLOCKED_FUNCTIONS:
             raise UnsafeSQLError(f"The function '{_function_name(func)}' is not allowed.")
-    return stmt.sql(dialect="postgres")
+    return stmt.sql(dialect="postgres", pretty=True)
