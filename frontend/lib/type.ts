@@ -11,4 +11,10 @@ export type AskResult = {
   attempts: Attempt[];
   attempt_count: number;
   error: string | null;
+  history_id?: string;
+};
+export type HistoryItem = {
+  id: string;
+  question: string;
+  created_at: string;
 };
