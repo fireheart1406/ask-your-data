@@ -2,25 +2,29 @@ from datetime import date, datetime
 from decimal import Decimal
 import psycopg2
 from sqlglot.errors import SqlglotError
-from config import MAX_RETRIES
+from config import MAX_RETRIES, SCHEMA_NAME
 from db import run_readonly_query
 from llm import fix_sql, generate_sql
 from schema_reader import get_schema_text
 from sql_guard import UnsafeSQLError, validate_sql
+DEFAULT_DATASET = {"id": "shop", "kind": "shop", "schema": SCHEMA_NAME}
 def _jsonable(value):
     if isinstance(value, Decimal):
         return float(value)
     if isinstance(value, (date, datetime)):
         return value.isoformat()
     return value
-def ask(question, max_retries=MAX_RETRIES):
-    schema = get_schema_text()
+def ask(question, dataset=None, max_retries=MAX_RETRIES):
+    dataset = dataset or DEFAULT_DATASET
+    schema_name = dataset["schema"]
+    kind = dataset["kind"]
+    schema_text = get_schema_text(schema_name, samples=(kind != "shop"))
     attempts = []
-    sql = generate_sql(question, schema)
-    for attempt_number in range(1, max_retries + 2):   
+    sql = generate_sql(question, schema_text, kind)
+    for attempt_number in range(1, max_retries + 2):   # first try + retries
         try:
-            safe_sql = validate_sql(sql)
-            columns, rows, truncated = run_readonly_query(safe_sql)
+            safe_sql = validate_sql(sql, schema_name)
+            columns, rows, truncated = run_readonly_query(safe_sql, schema_name)
             attempts.append({"sql": sql, "error": None})
             return {
                 "question": question,
@@ -39,7 +43,7 @@ def ask(question, max_retries=MAX_RETRIES):
             attempts.append({"sql": sql, "error": error_text})
             if attempt_number > max_retries:
                 break
-            sql = fix_sql(question, schema, sql, error_text)
+            sql = fix_sql(question, schema_text, sql, error_text, kind)
     return {
         "question": question,
         "ok": False,

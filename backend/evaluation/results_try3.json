@@ -1,0 +1,62 @@
+[
+  {
+    "id": 1,
+    "level": "easy",
+    "question": "How many customers are there in total?",
+    "passed": true,
+    "first_try": true,
+    "attempts": 1,
+    "service_error": false,
+    "predicted_sql": "SELECT\n  COUNT(customer_id) AS total_customers\nFROM customers",
+    "gold_sql": "SELECT COUNT(*) FROM customers",
+    "error": null
+  },
+  {
+    "id": 2,
+    "level": "easy",
+    "question": "How many products are in the Books category?",
+    "passed": true,
+    "first_try": true,
+    "attempts": 1,
+    "service_error": false,
+    "predicted_sql": "SELECT\n  COUNT(*) AS product_count\nFROM products\nWHERE\n  category = 'Books'",
+    "gold_sql": "SELECT COUNT(*) FROM products WHERE category = 'Books'",
+    "error": null
+  },
+  {
+    "id": 3,
+    "level": "easy",
+    "question": "List all distinct product categories.",
+    "passed": true,
+    "first_try": true,
+    "attempts": 1,
+    "service_error": false,
+    "predicted_sql": "SELECT DISTINCT\n  category AS product_category\nFROM products\nORDER BY\n  product_category",
+    "gold_sql": "SELECT DISTINCT category FROM products",
+    "error": null
+  },
+  {
+    "id": 4,
+    "level": "easy",
+    "question": "How many orders have the status cancelled?",
+    "passed": true,
+    "first_try": true,
+    "attempts": 1,
+    "service_error": false,
+    "predicted_sql": "SELECT\n  COUNT(*) AS cancelled_orders\nFROM orders\nWHERE\n  status = 'cancelled'",
+    "gold_sql": "SELECT COUNT(*) FROM orders WHERE status = 'cancelled'",
+    "error": null
+  },
+  {
+    "id": 5,
+    "level": "easy",
+    "question": "What is the name and price of the most expensive product?",
+    "passed": true,
+    "first_try": true,
+    "attempts": 1,
+    "service_error": false,
+    "predicted_sql": "SELECT\n  product_name,\n  unit_price\nFROM products\nORDER BY\n  unit_price DESC\nLIMIT 1",
+    "gold_sql": "SELECT product_name, unit_price FROM products ORDER BY unit_price DESC LIMIT 1",
+    "error": null
+  }
+]

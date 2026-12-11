@@ -18,8 +18,10 @@ def _function_name(node):
     if isinstance(node, exp.Anonymous):
         return str(node.name).lower()
     return str(node.sql_name()).lower()
-def validate_sql(sql: str) -> str:
-    """Returns a safe version of the query, or raises UnsafeSQLError."""
+def validate_sql(sql: str, schema: str = SCHEMA_NAME) -> str:
+    """Returns a safe version of the query, or raises UnsafeSQLError.
+    `schema` is the only schema the query may read from."""
+    allowed_schema = schema.lower()
     sql = (sql or "").strip().rstrip(";").strip()
     if not sql:
         raise UnsafeSQLError("The query is empty.")
@@ -37,10 +39,10 @@ def validate_sql(sql: str) -> str:
         if isinstance(node, FORBIDDEN_NODES):
             raise UnsafeSQLError(f"Not allowed: {type(node).__name__} operations.")
     for table in stmt.find_all(exp.Table):
-        schema = (table.db or "").lower()
+        table_schema = (table.db or "").lower()
         name = (table.name or "").lower()
-        if schema and schema != SCHEMA_NAME:
-            raise UnsafeSQLError(f"Not allowed to read from schema '{schema}'.")
+        if table_schema and table_schema != allowed_schema:
+            raise UnsafeSQLError("Not allowed to read from another dataset or schema.")
         if name.startswith("pg_") or name == "information_schema":
             raise UnsafeSQLError(f"Not allowed to read system table '{name}'.")
     for func in stmt.find_all(exp.Func):

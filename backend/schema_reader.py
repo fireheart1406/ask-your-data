@@ -1,13 +1,19 @@
 from psycopg2 import sql
 from config import SCHEMA_NAME
 from db import get_admin_conn
-_cache = None
-def get_schema_text(refresh=False):
-    global _cache
-    if _cache is None or refresh:
-        _cache = _build_schema_text()
-    return _cache
-def _build_schema_text():
+_cache = {}
+def invalidate(schema):
+    for key in [k for k in _cache if k[0] == schema]:
+        del _cache[key]
+def get_schema_text(schema=SCHEMA_NAME, samples=False, refresh=False):
+    key = (schema, samples)
+    if key not in _cache or refresh:
+        _cache[key] = _build_schema_text(schema, samples)
+    return _cache[key]
+def _short(value):
+    text = repr(value)
+    return text if len(text) <= 40 else text[:37] + "..."
+def _build_schema_text(schema, samples):
     conn = get_admin_conn()
     try:
         with conn.cursor() as cur:
@@ -18,7 +24,7 @@ def _build_schema_text():
                 WHERE table_schema = %s
                 ORDER BY table_name, ordinal_position
                 """,
-                (SCHEMA_NAME,),
+                (schema,),
             )
             columns = cur.fetchall()
             cur.execute(
@@ -30,7 +36,7 @@ def _build_schema_text():
                 WHERE n.nspname = %s AND c.contype IN ('p', 'f')
                 ORDER BY cl.relname
                 """,
-                (SCHEMA_NAME,),
+                (schema,),
             )
             constraints = {}
             for table, definition in cur.fetchall():
@@ -40,23 +46,37 @@ def _build_schema_text():
                 tables.setdefault(table, []).append((column, dtype))
             lines = []
             for table, cols in tables.items():
-                lines.append(f"Table {table}")
+                if samples:
+                    cur.execute(
+                        sql.SQL("SELECT COUNT(*) FROM {}.{}").format(sql.Identifier(schema), sql.Identifier(table))
+                    )
+                    lines.append(f"Table {table} ({cur.fetchone()[0]} rows)")
+                else:
+                    lines.append(f"Table {table}")
                 for column, dtype in cols:
                     note = ""
                     if dtype in ("text", "character varying"):
                         query = sql.SQL(
                             "SELECT DISTINCT {c} FROM {s}.{t} WHERE {c} IS NOT NULL ORDER BY 1 LIMIT 13"
-                        ).format(c=sql.Identifier(column), s=sql.Identifier(SCHEMA_NAME), t=sql.Identifier(table))
+                        ).format(c=sql.Identifier(column), s=sql.Identifier(schema), t=sql.Identifier(table))
                         cur.execute(query)
-                        values = [r[0] for r in cur.fetchall()]
+                        values = [str(r[0])[:40] for r in cur.fetchall()]
                         if len(values) <= 12:
                             note = f"  allowed values: {values}"
                     lines.append(f"  - {column} ({dtype}){note}")
                 for definition in constraints.get(table, []):
                     lines.append(f"  {definition}")
+                if samples:
+                    cur.execute(
+                        sql.SQL("SELECT * FROM {}.{} LIMIT 3").format(sql.Identifier(schema), sql.Identifier(table))
+                    )
+                    names = [d[0] for d in cur.description]
+                    for row in cur.fetchall():
+                        pairs = ", ".join(f"{n}={_short(v)}" for n, v in zip(names, row))
+                        lines.append(f"  sample row: {pairs}")
                 lines.append("")
             return "\n".join(lines)
     finally:
-        conn.close()    
+        conn.close()
 if __name__ == "__main__":
     print(get_schema_text())

@@ -18,7 +18,7 @@ const PLAIN_NUMBER = /year|month|day|id$/i;
 const TIME_LIKE = /month|year|date|day|week/i;
 const CHECKS = [
   "One SELECT statement, nothing that changes data",
-  "Only the shop tables can be read",
+  "Only the selected dataset can be read",
   "Runs as a read-only database user",
   "5-second time limit and 500-row cap",
 ];
@@ -120,7 +120,6 @@ function CheckIcon() {
 }
 export default function ResultView({ result }: { result: AskResult }) {
   const [copied, setCopied] = useState(false);
-
   const chart = result.ok ? buildChart(result) : null;
   const isSingle = result.ok && result.rows.length === 1 && result.columns.length === 1;
   const numericColumns = result.columns.map(
@@ -169,7 +168,6 @@ export default function ResultView({ result }: { result: AskResult }) {
   return (
     <section aria-live="polite" className="mt-12">
       <h2 className="font-display text-2xl leading-snug sm:text-3xl">{result.question}</h2>
-
       {result.ok && result.attempt_count > 1 && (
         <p className="mt-4 rounded-md border border-warn/30 bg-amber-50 px-3 py-2 text-sm text-warn">
           The first query failed, so the AI rewrote it. This answer took {result.attempt_count} tries.

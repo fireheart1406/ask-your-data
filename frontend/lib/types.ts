@@ -18,3 +18,12 @@ export type HistoryItem = {
   question: string;
   created_at: string;
 };
+export type DatasetColumn = { name: string; type: string };
+export type Dataset = {
+  id: string;
+  name: string;
+  kind: "shop" | "upload";
+  table: string | null;
+  rows: number | null;
+  columns: DatasetColumn[];
+};

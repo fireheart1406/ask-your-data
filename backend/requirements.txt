@@ -5,3 +5,4 @@ python-dotenv
 sqlglot
 google-genai
 fakerrequests
+pandas
